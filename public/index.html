@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Public+Sans:wght@400;500;600;700&display=swap">
+<script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* Layout: a planner ledger — header with countdown, three tabs (Dishes, Ingredients, Schedule), each an inline-editable sheet. */
 :root {
@@ -34,6 +35,9 @@
   --pine: #8fd0b0; --pine-soft: #1d3329; --berry: #f07a8d; --berry-soft: #3a1c23;
   --gold: #e2b955; --gold-soft: #33290f; --focus: #8fd0b0; color-scheme: dark;
 }
+.theme-toggle { appearance: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; align-self: stretch; }
+.theme-toggle:hover { border-color: var(--pine); }
+.theme-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -188,6 +192,7 @@ tr.done td textarea.grow { text-decoration: line-through; color: var(--muted); }
       <h1>Christmas Dinner Planner</h1>
     </div>
     <div class="facts">
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch colour theme"></button>
       <div class="fact"><span>Days to go</span><b id="countdown">–</b></div>
       <div class="fact"><span>Dishes</span><b id="dishCount">0</b></div>
       <div class="fact"><label for="serveTime"><span>Dinner served</span></label><input id="serveTime" type="time" value="14:00"></div>
@@ -294,6 +299,18 @@ tr.done td textarea.grow { text-decoration: line-through; color: var(--muted); }
 
 <script>
 (() => {
+  const themeBtn = document.getElementById("themeToggle");
+  const root = document.documentElement;
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const paintTheme = () => { themeBtn.textContent = isDark() ? "☀ Light" : "☾ Dark"; themeBtn.setAttribute("aria-pressed", isDark()); };
+  themeBtn.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    paintTheme();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme);
+  paintTheme();
   const COURSES = ["", "Starter", "Main", "Side", "Sauce & gravy", "Dessert", "Drinks", "Nibbles"];
   const AHEAD = ["", "On the day", "Day before", "2–3 days before", "Freeze ahead"];
   const WHEN = [["", ""], ["early", "Buy early"], ["late", "Buy close to the day"]];
