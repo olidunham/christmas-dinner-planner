@@ -192,6 +192,7 @@ tr.done td textarea.grow { text-decoration: line-through; color: var(--muted); }
       <h1>Christmas Dinner Planner</h1>
     </div>
     <div class="facts">
+      <button type="button" class="theme-toggle" id="exportBtn" title="Download the plan as JSON to attach to a Claude chat">⬇ Export</button>
       <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch colour theme"></button>
       <div class="fact"><span>Days to go</span><b id="countdown">–</b></div>
       <div class="fact"><span>Dishes</span><b id="dishCount">0</b></div>
@@ -311,6 +312,32 @@ tr.done td textarea.grow { text-decoration: line-through; color: var(--muted); }
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme);
   paintTheme();
+  // Export: a self-describing JSON snapshot, with dish names resolved, for attaching to a Claude chat
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const st = state, strip = ({ id, order, ...r }) => r;
+    const dishName = id => (st.dishes.find(d => d.id === id) || {}).name || "";
+    const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
+    const out = {
+      _about: "Christmas dinner plan exported from the Christmas Dinner Planner. Use it to answer questions about the menu, shopping, timings and equipment.",
+      exportedAt: new Date().toISOString(),
+      dinnerDate: "2026-12-25",
+      dinnerFor: 6,
+      serveTime: st.serveTime || null,
+      dishes: [...st.dishes].sort(byOrder).map(d => ({
+        ...strip(d),
+        ingredients: st.ingredients.filter(i => i.dish === d.id).sort(byOrder).map(({ dish, ...i }) => strip(i)),
+        schedule: st.schedule.filter(x => x.dish === d.id).sort(byOrder).map(({ dish, ...x }) => strip(x)),
+      })),
+      otherIngredients: st.ingredients.filter(i => !dishName(i.dish)).sort(byOrder).map(strip),
+      otherSchedule: st.schedule.filter(x => !dishName(x.dish)).sort(byOrder).map(strip),
+      equipment: [...st.equipment].sort(byOrder).map(e => ({ ...strip(e), ...(e.dish ? { dishName: dishName(e.dish) } : {}) })),
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = `christmas-dinner-plan-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
   const COURSES = ["", "Starter", "Main", "Side", "Sauce & gravy", "Dessert", "Drinks", "Nibbles"];
   const AHEAD = ["", "On the day", "Day before", "2–3 days before", "Freeze ahead"];
   const WHEN = [["", ""], ["early", "Buy early"], ["late", "Buy close to the day"]];
